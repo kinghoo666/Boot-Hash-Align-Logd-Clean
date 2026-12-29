@@ -18,6 +18,15 @@ elif command -v resetprop >/dev/null 2>&1; then
     RESETPROP="resetprop"
 fi
 
+update_status() {
+    PROP_FILE="$MODDIR/module.prop"
+    TMP_FILE="$MODDIR/module.prop.tmp"
+    {
+        grep -v "^description=" "$PROP_FILE" 2>/dev/null
+        printf "description=[%s] Align ro.boot.vbmeta.digest & clear persist.logd.size* without prop_area holes.\n" "$1"
+    } > "$TMP_FILE" && mv -f "$TMP_FILE" "$PROP_FILE"
+}
+
 echo "=== 1. Logd Buffer Props (no-hole setprop) ==="
 CLEARED=0
 for k in $LOGD_KEYS; do
@@ -30,10 +39,21 @@ for k in $LOGD_KEYS; do
 done
 [ "$CLEARED" -eq 0 ] && echo "Already clean."
 
+REMAIN=0
+for k in $LOGD_KEYS; do
+    [ -n "$(getprop "$k")" ] && REMAIN=$((REMAIN + 1))
+done
+if [ "$REMAIN" -eq 0 ]; then
+    LOGD_STATUS="Logd: Clean ✅"
+else
+    LOGD_STATUS="Logd: ${REMAIN} remain ⚠️"
+fi
+
 echo ""
 echo "=== 2. Boot Hash Align ==="
 if [ -z "$RESETPROP" ]; then
     echo "ERROR: resetprop not found"
+    update_status "BootHash: resetprop not found ❌ | $LOGD_STATUS"
     exit 1
 fi
 
@@ -43,10 +63,15 @@ TARGET="$(echo "$OUT" | sed -n 's/^BOOT_HASH=//p' | tr -d '
 
 case "$TARGET" in
     [0-9a-fA-F]*)
-        [ ${#TARGET} -eq 64 ] || { echo "Invalid hash: $TARGET"; exit 1; }
+        if [ ${#TARGET} -ne 64 ]; then
+            echo "Invalid hash: $TARGET"
+            update_status "BootHash: bad hash ❌ | $LOGD_STATUS"
+            exit 1
+        fi
         ;;
     *)
         echo "Attestation read failed: $OUT"
+        update_status "BootHash: read failed ❌ | $LOGD_STATUS"
         exit 1
         ;;
 esac
@@ -55,5 +80,12 @@ echo "Before: $(getprop "$PROP")"
 if [ "$(getprop "$PROP")" != "$TARGET" ]; then
     $RESETPROP "$PROP" "$TARGET" 2>/dev/null
 fi
+AFTER="$(getprop "$PROP")"
 echo "Live  : $TARGET"
-echo "After : $(getprop "$PROP")"
+echo "After : $AFTER"
+
+if [ "$AFTER" = "$TARGET" ]; then
+    update_status "BootHash: ✅ | $LOGD_STATUS"
+else
+    update_status "BootHash: mismatch ⚠️ | $LOGD_STATUS"
+fi

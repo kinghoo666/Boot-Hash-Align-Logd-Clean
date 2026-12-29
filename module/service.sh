@@ -23,7 +23,12 @@ elif command -v resetprop >/dev/null 2>&1; then
 fi
 
 update_status() {
-    sed -i "s|^description=.*|description=BootHash & Logd Clean | $1|"         "$MODDIR/module.prop" 2>/dev/null
+    PROP_FILE="$MODDIR/module.prop"
+    TMP_FILE="$MODDIR/module.prop.tmp"
+    {
+        grep -v "^description=" "$PROP_FILE" 2>/dev/null
+        printf "description=[%s] Align ro.boot.vbmeta.digest & clear persist.logd.size* without prop_area holes.\n" "$1"
+    } > "$TMP_FILE" && mv -f "$TMP_FILE" "$PROP_FILE"
 }
 
 # Wait for boot completed (max 90s)
