@@ -49,7 +49,7 @@
 
 ## 安装与使用
 
-1. 前往 [Releases](../../releases) 下载最新的 `env_align_clean_v1.zip`（或克隆仓库后运行 `./build.sh` 自行打包）。
+1. 直接下载仓库中的 [env_align_clean_v1.zip](release/env_align_clean_v1.zip)（或前往 [Releases](../../releases) 查看说明（或克隆仓库后运行 `./build.sh` 自行打包）。
 2. 如之前安装过其他「日志缓冲清理」或「Boot Hash 对齐」模块，请先在 Root 管理器中卸载旧模块，避免重复操作属性。
 3. 在 **KernelSU / APatch / Magisk** 管理器中刷入 `env_align_clean_v1.zip` 并**重启手机**。
 4. 开机后等待几秒，查看模块描述变为 `BootHash: ✅ | Logd: Clean ✅` 即表示生效。
